@@ -78,5 +78,5 @@ Please see the [documentation](https://aa-structures.readthedocs.io/en/latest/) 
 ## StratCom fork release
 
 This fork adds optional AA StratCom timer destinations to upstream 4.1.0.
-See [configuration, installation, verification and rollback](docs/stratcom.md)
+See [configuration, installation, verification and rollback](https://github.com/Redone0001/aa-structures/blob/4.1.0%2Bjaka1/docs/stratcom.md)
 for release `4.1.0+jaka1`. Upstream authorship and licensing are retained.

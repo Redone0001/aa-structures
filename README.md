@@ -74,3 +74,9 @@ This is an example for a notification posted on Discord:
 ## Documentation
 
 Please see the [documentation](https://aa-structures.readthedocs.io/en/latest/) for installation and configuration.
+
+## StratCom fork release
+
+This fork adds optional AA StratCom timer destinations to upstream 4.1.0.
+See [configuration, installation, verification and rollback](docs/stratcom.md)
+for release `4.1.0+jaka1`. Upstream authorship and licensing are retained.

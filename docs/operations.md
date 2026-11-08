@@ -105,25 +105,16 @@ As admin you can review all structures and notifications on the admin panel.
 
 ## Updating
 
-To update your existing installation of Structures first enable your virtual environment.
-
-Then run the following commands from your AA project directory (the one that contains `manage.py`).
-
-```bash
-pip install -U aa-structures
-```
-
-```bash
-python manage.py migrate
-```
-
-```bash
-python manage.py collectstatic
-```
-
-Finally restart your AA supervisor services.
+For this fork, follow the [pinned Git upgrade and rollback instructions](stratcom.md).
+Keep the direct Git requirement in your persistent requirements file; a generic
+`pip install -U aa-structures` can replace this fork with a newer upstream release.
+This fork adds no database migrations or static assets relative to 4.1.0.
 
 ## Settings
+
+This fork also supports `STRUCTURES_COMMUNITY_TIMER_DESTINATION`: `"structuretimers"`
+(default), `"aa_stratcom"`, or `"both"`. See the [StratCom integration guide](stratcom.md)
+for optional-app behavior, retry semantics and deployment commands.
 
 Here is a list of available settings for this app. They can be configured by adding them to your AA settings file (`local.py`).
 

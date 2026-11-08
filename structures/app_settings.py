@@ -4,7 +4,7 @@ from app_utils.app_settings import clean_setting
 
 STRUCTURES_ADD_TIMERS = clean_setting("STRUCTURES_ADD_TIMERS", True)
 """Whether to automatically add timers for supported notification types
-to Alliance Auth's Structure Timers or Erik's Structure Timers
+to Alliance Auth's timerboard and the selected community timer apps
 (apps have to be installed for this setting to work).
 
 Supported notification types are:

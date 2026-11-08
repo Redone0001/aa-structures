@@ -3,7 +3,7 @@
 import numbers
 
 from django.conf import settings
-from django.core.checks import Warning, register
+from django.core.checks import Error, Warning, register
 
 
 @register()
@@ -47,3 +47,25 @@ def _verify_task_config(warnings: list, name: str, obj: dict, task_name: str):
             id="structures.W001",
         )
     )
+
+
+@register()
+def community_timer_destination_check(
+    app_configs, **kwargs
+):  # pylint: disable=unused-argument
+    """Report invalid opt-in destinations before notification processing starts."""
+    from django.apps import apps
+    from django.core.exceptions import ImproperlyConfigured
+
+    from structures.core.timer_destinations import community_timer_models
+
+    legacy_model = (
+        apps.get_model("structuretimers", "Timer")
+        if apps.is_installed("structuretimers")
+        else None
+    )
+    try:
+        community_timer_models(legacy_model)
+    except ImproperlyConfigured as error:
+        return [Error(str(error), id="structures.E001")]
+    return []

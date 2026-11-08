@@ -46,6 +46,9 @@ Documentation = "https://aa-structures.readthedocs.io"
 [tool.flit.module]
 name = "structures"
 
+[tool.flit.sdist]
+include = ["docs/stratcom.md", "RELEASE-4.1.0+jaka1.md"]
+
 [tool.isort]
 profile = "black"
 multi_line_output = 3

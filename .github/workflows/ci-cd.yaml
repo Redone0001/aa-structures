@@ -101,24 +101,24 @@ jobs:
           pip install tox
           tox -e docs
 
-  publish:
-    needs: [test, test-docs]
-    if: startsWith(github.ref, 'refs/tags/')
+  test-stratcom:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
-
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
-
-      - name: Install Flit
-        run: pip install flit
-
-      - name: Build and Publish
-        run: flit publish
+          python-version: "3.11"
+      - name: Install Redis
+        uses: shogo82148/actions-setup-redis@v1
+        with:
+          redis-version: latest
+      - name: Install app and pinned StratCom test dependencies
+        run: |
+          pip install -e '.[test]' 'aa-structuretimers>=3' 'allianceauth>=5,<6' 'aa-stratcom @ git+https://github.com/Redone0001/aa-structuretimers.git@b0605279fa2c8742faf449f4b7bee7091fcedc5d'
+      - name: Test notification flow and optional destinations
         env:
-          FLIT_USERNAME: ${{ secrets.FLIT_USERNAME }}
-          FLIT_PASSWORD: ${{ secrets.FLIT_PASSWORD }}
+          DJANGO_SETTINGS_MODULE: testauth.settings_stratcom
+        run: |
+          python runtests.py structures.tests.core structures.tests.models.test_notifications_1 structures.tests.models.test_notifications_2 structures.tests.models.test_notifications_3 structures.tests.test_managers_2 structures.tests.test_tasks --noinput -v 2

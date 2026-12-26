@@ -2,6 +2,7 @@
 
 import datetime as dt
 
+from django.db import router, transaction
 from django.utils.translation import gettext
 from eveuniverse.models import EveType
 
@@ -20,6 +21,7 @@ from structures.app_settings import (
 from structures.constants import EveTypeId
 from structures.core import sovereignty, starbases
 from structures.core.notification_types import NotificationType
+from structures.core.timer_destinations import community_timer_models
 from structures.models import Notification, Structure
 
 if "timerboard" in app_labels():
@@ -36,44 +38,75 @@ logger = get_extension_logger(__name__)
 
 
 def add_or_remove_timer(notif: Notification) -> bool:
-    """Add/remove a timer related to this notification for some types.
+    """Commit every destination and the completion flag once, under a row lock.
 
-    Returns True when timers where added or removed, else False
+    The caller may hold a stale instance. Lock the concrete notification model,
+    including GeneratedNotification. On failure all database writes roll back and
+    the existing periodic processor can retry without duplicating timer rows.
     """
+    database = notif._state.db or "default"
+    with transaction.atomic(using=database):
+        locked = (
+            type(notif).objects.using(database).select_for_update().get(pk=notif.pk)
+        )
+        if locked.is_timer_added:
+            notif.is_timer_added = True
+            return False
+        destinations = community_timer_models(StructureTimer)
+        for model in (AuthTimer, *destinations):
+            if model and router.db_for_write(model) != database:
+                from django.core.exceptions import ImproperlyConfigured
+
+                raise ImproperlyConfigured(
+                    "Structures timer destinations must use the notification database."
+                )
+        if not AuthTimer and not destinations:
+            return False
+        processed = _process_timer(locked, destinations)
+    notif.is_timer_added = locked.is_timer_added
+    return processed
+
+
+def _process_timer(notif: Notification, destinations: tuple) -> bool:
+    """Dispatch all upstream timer-producing notification types."""
     match notif.notif_type:
         case (
             NotificationType.STRUCTURE_LOST_ARMOR
             | NotificationType.STRUCTURE_LOST_SHIELD
         ):
-            timer_processed = _gen_timer_structure_reinforcement(notif)
+            timer_processed = _gen_timer_structure_reinforcement(notif, destinations)
         case NotificationType.SOV_STRUCTURE_REINFORCED:
-            timer_processed = _gen_timer_sov_reinforcements(notif)
+            timer_processed = _gen_timer_sov_reinforcements(notif, destinations)
         case NotificationType.ORBITAL_REINFORCED:
-            timer_processed = _gen_timer_customs_office_reinforcements(notif)
+            timer_processed = _gen_timer_customs_office_reinforcements(
+                notif, destinations
+            )
         case NotificationType.SKYHOOK_LOST_SHIELDS:
-            timer_processed = _gen_timer_skyhook_reinforcements(notif)
+            timer_processed = _gen_timer_skyhook_reinforcements(notif, destinations)
         case (
             NotificationType.MOONMINING_EXTRACTION_STARTED
             | NotificationType.MOONMINING_EXTRACTION_CANCELLED
         ):
             if not STRUCTURES_MOON_EXTRACTION_TIMERS_ENABLED:
-                timer_processed = None
+                timer_processed = False
             else:
-                timer_processed = _gen_timer_moon_extraction(notif)
+                timer_processed = _gen_timer_moon_extraction(notif, destinations)
         case NotificationType.TOWER_REINFORCED_EXTRA:
-            timer_processed = _gen_timer_tower_reinforcements(notif)
+            timer_processed = _gen_timer_tower_reinforcements(notif, destinations)
         case _:
             raise NotImplementedError(notif.notif_type)
 
     if timer_processed:
         logger.info("%s: Created timer for notification", notif.notification_id)
         notif.is_timer_added = True
-        notif.save()
+        notif.save(update_fields=["is_timer_added"])
 
     return timer_processed
 
 
-def _gen_timer_structure_reinforcement(notif: Notification) -> bool:
+def _gen_timer_structure_reinforcement(
+    notif: Notification, destinations: tuple
+) -> bool:
     """Generate timer for structure reinforcements"""
     token = notif.owner.fetch_token()
     parsed_text = notif.parsed_text()
@@ -99,25 +132,22 @@ def _gen_timer_structure_reinforcement(notif: Notification) -> bool:
         )
         timer_processed = True
 
-    if StructureTimer:
+    for timer_model in destinations:
         timer_map = {
-            NotificationType.STRUCTURE_LOST_SHIELD: StructureTimer.Type.ARMOR,
-            NotificationType.STRUCTURE_LOST_ARMOR: StructureTimer.Type.HULL,
+            NotificationType.STRUCTURE_LOST_SHIELD: timer_model.Type.ARMOR,
+            NotificationType.STRUCTURE_LOST_ARMOR: timer_model.Type.HULL,
         }
-        visibility = (
-            StructureTimer.Visibility.CORPORATION
-            if STRUCTURES_TIMERS_ARE_CORP_RESTRICTED
-            else StructureTimer.Visibility.UNRESTRICTED
-        )
-        StructureTimer.objects.create(
+        _create_community_timer(
+            timer_model,
+            structure_id=structure_obj.pk,
             eve_solar_system=structure_obj.eve_solar_system,
             structure_type=structure_obj.eve_type,
             timer_type=timer_map.get(notif.notif_type),
-            objective=StructureTimer.Objective.FRIENDLY,
+            objective=timer_model.Objective.FRIENDLY,
             date=eve_time,
             eve_corporation=notif.owner.corporation,
             eve_alliance=notif.owner.corporation.alliance,
-            visibility=visibility,
+            visibility=_calc_visibility(timer_model),
             structure_name=structure_obj.name,
             owner_name=notif.owner.corporation.corporation_name,
             details_notes=_timer_details_notes(notif),
@@ -127,7 +157,7 @@ def _gen_timer_structure_reinforcement(notif: Notification) -> bool:
     return timer_processed
 
 
-def _gen_timer_sov_reinforcements(notif: Notification) -> bool:
+def _gen_timer_sov_reinforcements(notif: Notification, destinations: tuple) -> bool:
     """Generate timer for sov reinforcements."""
     if not notif.owner.is_alliance_main:
         return False
@@ -153,24 +183,20 @@ def _gen_timer_sov_reinforcements(notif: Notification) -> bool:
         )
         timer_processed = True
 
-    if StructureTimer:
+    for timer_model in destinations:
         structure_type, _ = EveType.objects.get_or_create_esi(
             id=sovereignty.event_type_to_type_id(parsed_text["campaignEventType"])
         )
-        visibility = (
-            StructureTimer.Visibility.CORPORATION
-            if STRUCTURES_TIMERS_ARE_CORP_RESTRICTED
-            else StructureTimer.Visibility.UNRESTRICTED
-        )
-        StructureTimer.objects.create(
+        _create_community_timer(
+            timer_model,
             eve_solar_system=solar_system,
             structure_type=structure_type,
-            timer_type=StructureTimer.Type.FINAL,
-            objective=StructureTimer.Objective.FRIENDLY,
+            timer_type=timer_model.Type.FINAL,
+            objective=timer_model.Objective.FRIENDLY,
             date=eve_time,
             eve_corporation=notif.owner.corporation,
             eve_alliance=notif.owner.corporation.alliance,
-            visibility=visibility,
+            visibility=_calc_visibility(timer_model),
             owner_name=notif.sender.name,
             details_notes=_timer_details_notes(notif),
         )
@@ -179,7 +205,9 @@ def _gen_timer_sov_reinforcements(notif: Notification) -> bool:
     return timer_processed
 
 
-def _gen_timer_customs_office_reinforcements(notif: Notification) -> bool:
+def _gen_timer_customs_office_reinforcements(
+    notif: Notification, destinations: tuple
+) -> bool:
     """Generate timer for customs office reinforcements."""
 
     solar_system = notif.eve_solar_system()
@@ -201,25 +229,21 @@ def _gen_timer_customs_office_reinforcements(notif: Notification) -> bool:
         )
         timer_processed = True
 
-    if StructureTimer:
+    for timer_model in destinations:
         structure_type, _ = EveType.objects.get_or_create_esi(
             id=EveTypeId.CUSTOMS_OFFICE
         )
-        visibility = (
-            StructureTimer.Visibility.CORPORATION
-            if STRUCTURES_TIMERS_ARE_CORP_RESTRICTED
-            else StructureTimer.Visibility.UNRESTRICTED
-        )
-        StructureTimer.objects.create(
+        _create_community_timer(
+            timer_model,
             eve_solar_system=solar_system,
             structure_type=structure_type,
-            timer_type=StructureTimer.Type.FINAL,
-            objective=StructureTimer.Objective.FRIENDLY,
+            timer_type=timer_model.Type.FINAL,
+            objective=timer_model.Objective.FRIENDLY,
             date=eve_time,
             location_details=planet.name,
             eve_corporation=notif.owner.corporation,
             eve_alliance=notif.owner.corporation.alliance,
-            visibility=visibility,
+            visibility=_calc_visibility(timer_model),
             structure_name="Customs Office",
             owner_name=notif.owner.corporation.corporation_name,
             details_notes=_timer_details_notes(notif),
@@ -229,7 +253,7 @@ def _gen_timer_customs_office_reinforcements(notif: Notification) -> bool:
     return timer_processed
 
 
-def _gen_timer_skyhook_reinforcements(notif: Notification) -> bool:
+def _gen_timer_skyhook_reinforcements(notif: Notification, destinations: tuple) -> bool:
     """Generate timer for skyhook reinforcements."""
 
     solar_system = notif.eve_solar_system("solarsystemID")
@@ -251,22 +275,18 @@ def _gen_timer_skyhook_reinforcements(notif: Notification) -> bool:
         )
         timer_processed = True
 
-    if StructureTimer:
-        visibility = (
-            StructureTimer.Visibility.CORPORATION
-            if STRUCTURES_TIMERS_ARE_CORP_RESTRICTED
-            else StructureTimer.Visibility.UNRESTRICTED
-        )
-        StructureTimer.objects.create(
+    for timer_model in destinations:
+        _create_community_timer(
+            timer_model,
             eve_solar_system=solar_system,
             structure_type=structure_type,
-            timer_type=StructureTimer.Type.FINAL,
-            objective=StructureTimer.Objective.FRIENDLY,
+            timer_type=timer_model.Type.FINAL,
+            objective=timer_model.Objective.FRIENDLY,
             date=eve_time,
             location_details=planet.name,
             eve_corporation=notif.owner.corporation,
             eve_alliance=notif.owner.corporation.alliance,
-            visibility=visibility,
+            visibility=_calc_visibility(timer_model),
             structure_name=structure_type.name,
             owner_name=notif.owner.corporation.corporation_name,
             details_notes=_timer_details_notes(notif),
@@ -276,7 +296,7 @@ def _gen_timer_skyhook_reinforcements(notif: Notification) -> bool:
     return timer_processed
 
 
-def _gen_timer_moon_extraction(notif: Notification) -> bool:
+def _gen_timer_moon_extraction(notif: Notification, destinations: tuple) -> bool:
     """Generate timer for moon mining extractions."""
     solar_system = notif.eve_solar_system()
     moon = notif.eve_moon()
@@ -284,7 +304,6 @@ def _gen_timer_moon_extraction(notif: Notification) -> bool:
     eve_time = _extract_eve_time(parsed_text)
 
     structure_type_name = "Moon Mining Cycle"
-    objective = "Friendly"
     timer_processed = False
     structure_type = notif.eve_structure_type()
 
@@ -296,24 +315,26 @@ def _gen_timer_moon_extraction(notif: Notification) -> bool:
                     system=solar_system.name,
                     planet_moon=moon.name,
                     structure=structure_type_name,
-                    objective=objective,
+                    objective="Friendly",
                     eve_time=eve_time,
                     eve_corp=notif.owner.corporation,
                     corp_timer=STRUCTURES_TIMERS_ARE_CORP_RESTRICTED,
                 )
                 timer_processed = True
 
-            if StructureTimer:
-                StructureTimer.objects.create(
+            for timer_model in destinations:
+                _create_community_timer(
+                    timer_model,
+                    structure_id=parsed_text["structureID"],
                     eve_solar_system=solar_system,
                     structure_type=structure_type,
-                    timer_type=StructureTimer.Type.MOONMINING,
-                    objective=StructureTimer.Objective.FRIENDLY,
+                    timer_type=timer_model.Type.MOONMINING,
+                    objective=timer_model.Objective.FRIENDLY,
                     date=eve_time,
                     location_details=moon.name,
                     eve_corporation=notif.owner.corporation,
                     eve_alliance=notif.owner.corporation.alliance,
-                    visibility=_calc_visibility(),
+                    visibility=_calc_visibility(timer_model),
                     structure_name=parsed_text["structureName"],
                     owner_name=notif.owner.corporation.corporation_name,
                     details_notes=_timer_details_notes(notif),
@@ -329,8 +350,7 @@ def _gen_timer_moon_extraction(notif: Notification) -> bool:
             ).order_by("-timestamp"):
                 notification: Notification
                 parsed_text_2 = notification.parsed_text()
-                my_structure_type_id = parsed_text_2["structureTypeID"]
-                if my_structure_type_id == parsed_text["structureTypeID"]:
+                if parsed_text_2["structureID"] == parsed_text["structureID"]:
                     timer_processed = True
                     eve_time_2 = _extract_eve_time(parsed_text_2)
 
@@ -339,8 +359,9 @@ def _gen_timer_moon_extraction(notif: Notification) -> bool:
                             system=solar_system.name,
                             planet_moon=moon.name,
                             structure=structure_type_name,
-                            objective=objective,
+                            objective="Friendly",
                             eve_time=eve_time_2,
+                            eve_corp=notif.owner.corporation,
                         )
                         deleted_count, _ = timer_query.delete()
                         logger.info(
@@ -349,17 +370,16 @@ def _gen_timer_moon_extraction(notif: Notification) -> bool:
                             deleted_count,
                         )
 
-                    if StructureTimer:
-                        timer_query = StructureTimer.objects.filter(
+                    for timer_model in destinations:
+                        timer_query = timer_model.objects.filter(
                             eve_solar_system=solar_system,
                             structure_type=structure_type,
-                            timer_type=StructureTimer.Type.MOONMINING,
+                            timer_type=timer_model.Type.MOONMINING,
                             location_details=moon.name,
                             date=eve_time_2,
-                            objective=StructureTimer.Objective.FRIENDLY,
+                            objective=timer_model.Objective.FRIENDLY,
                             eve_corporation=notif.owner.corporation,
                             eve_alliance=notif.owner.corporation.alliance,
-                            visibility=_calc_visibility(),
                             structure_name=parsed_text["structureName"],
                             owner_name=notif.owner.corporation.corporation_name,
                         )
@@ -370,18 +390,34 @@ def _gen_timer_moon_extraction(notif: Notification) -> bool:
                             notif.notification_id,
                             deleted_count,
                         )
+                    # Only the most recent extraction at this refinery can be cancelled.
+                    break
 
     return timer_processed
 
 
-def _calc_visibility():
-    if StructureTimer:
-        return (
-            StructureTimer.Visibility.CORPORATION
-            if STRUCTURES_TIMERS_ARE_CORP_RESTRICTED
-            else StructureTimer.Visibility.UNRESTRICTED
-        )
-    return None
+def _calc_visibility(timer_model):
+    return (
+        timer_model.Visibility.CORPORATION
+        if STRUCTURES_TIMERS_ARE_CORP_RESTRICTED
+        else timer_model.Visibility.UNRESTRICTED
+    )
+
+
+def _create_community_timer(timer_model, structure_id=None, **fields):
+    """Use normal model hooks, then retain the notification's supplied snapshot.
+
+    StratCom's save() may copy an existing Database record or derive an objective
+    from standings. Notification timers must retain the upstream friendly objective,
+    ownership, visibility and details instead. QuerySet.update also respects its
+    replica write policy and sync outbox, unlike a raw SQL/bulk_create bypass.
+    """
+    if timer_model._meta.app_label == "aa_stratcom" and structure_id is not None:
+        fields["structures_structure_id"] = structure_id
+    timer = timer_model.objects.create(**fields)
+    if timer_model._meta.app_label == "aa_stratcom":
+        timer_model.objects.filter(pk=timer.pk).update(**fields)
+    return timer
 
 
 def _extract_eve_time(parsed_text):
@@ -390,7 +426,7 @@ def _extract_eve_time(parsed_text):
     return None
 
 
-def _gen_timer_tower_reinforcements(notif: Notification) -> bool:
+def _gen_timer_tower_reinforcements(notif: Notification, destinations: tuple) -> bool:
     """Generate timer for tower reinforcements."""
     structure = notif.structures.select_related(
         "eve_solar_system", "eve_type", "eve_moon"
@@ -419,22 +455,19 @@ def _gen_timer_tower_reinforcements(notif: Notification) -> bool:
         )
         timer_processed = True
 
-    if StructureTimer:
-        visibility = (
-            StructureTimer.Visibility.CORPORATION
-            if STRUCTURES_TIMERS_ARE_CORP_RESTRICTED
-            else StructureTimer.Visibility.UNRESTRICTED
-        )
-        StructureTimer.objects.create(
+    for timer_model in destinations:
+        _create_community_timer(
+            timer_model,
+            structure_id=structure.pk,
             eve_solar_system=structure.eve_solar_system,
             structure_type=structure.eve_type,
-            timer_type=StructureTimer.Type.FINAL,
-            objective=StructureTimer.Objective.FRIENDLY,
+            timer_type=timer_model.Type.FINAL,
+            objective=timer_model.Objective.FRIENDLY,
             date=eve_time,
             location_details=structure.eve_moon.name,
             eve_corporation=notif.owner.corporation,
             eve_alliance=notif.owner.corporation.alliance,
-            visibility=visibility,
+            visibility=_calc_visibility(timer_model),
             structure_name=structure.name,
             owner_name=notif.owner.corporation.corporation_name,
             details_notes=_timer_details_notes(notif),

@@ -59,3 +59,23 @@ def structures_deprecated_settings_check(app_configs, **kwargs):  # noqa: ARG001
             id="structures.W002",
         )
     ]
+
+
+@checks.register()
+def community_timer_destination_check(app_configs, **kwargs):  # noqa: ARG001
+    """Validate opt-in destinations before processing any notifications."""
+    from django.apps import apps
+    from django.core.exceptions import ImproperlyConfigured
+
+    from structures.core.timer_destinations import community_timer_models
+
+    try:
+        legacy = (
+            apps.get_model("structuretimers", "Timer")
+            if apps.is_installed("structuretimers")
+            else None
+        )
+        community_timer_models(legacy)
+    except (ImproperlyConfigured, LookupError) as error:
+        return [checks.Error(str(error), id="structures.E001")]
+    return []

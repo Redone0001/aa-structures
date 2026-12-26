@@ -93,7 +93,7 @@ There are currently two types of generated tags:
 
 ## Timers
 
-**Structures** will automatically create friendly timers from  notifications for Alliance Auth's Structure Timers app. This feature can be configured via [](operations.md#settings).
+**Structures** can create friendly timers from notifications. See the [timer destination settings](aa-v6.md#timer-destinations) and [general settings](operations.md#settings).
 
 Timers are created from the following notifications:
 

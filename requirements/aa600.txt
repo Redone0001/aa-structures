@@ -1,0 +1,5 @@
+allianceauth==6.0.0a2
+Django==6.1.4
+django-esi==10.2.0
+django-eveonline-sde==2.0.0
+django-eveuniverse==2.3.0

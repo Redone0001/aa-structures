@@ -1,12 +1,14 @@
 # Operations Manual
 
+For the integration prerelease, use the [staging requirements and upgrade sequence](aa-v6.md). The PyPI instructions below apply to upstream releases.
+
 ## Installation
 
 ### Step 0 - Prerequisites
 
 1. Structures is a plugin for Alliance Auth. If you don't have Alliance Auth running already, please install it first before proceeding. (see the official [AA installation guide](https://allianceauth.readthedocs.io/en/latest/installation/auth/allianceauth/) for details)
 
-2. Structures needs the app [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse) to function. Please make sure it is installed, before before installing the app.
+2. Structures needs the app [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse) to function. Please make sure it is installed, before installing the app.
 
 ### Step 1 - Install app
 
@@ -104,6 +106,8 @@ As admin you can review all structures and notifications on the admin panel.
 ```
 
 ## Updating
+
+For the Auth 6 integration, follow the [staged migration](aa-v6.md) instead of the upstream update commands.
 
 To update your existing installation of Structures first enable your virtual environment.
 

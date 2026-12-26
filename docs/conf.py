@@ -23,7 +23,7 @@ import sphinx_rtd_theme  # noqa: F401
 
 
 sys.path.insert(0, os.path.abspath(".."))
-os.environ["DJANGO_SETTINGS_MODULE"] = "testauth.settings_aa4.local"
+os.environ["DJANGO_SETTINGS_MODULE"] = "testauth.settings_aa5.local"
 
 
 # -- Project information -----------------------------------------------------

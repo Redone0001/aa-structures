@@ -37,7 +37,9 @@ def public(request: HttpRequest) -> HttpResponse:
             character_id = None
 
     pocos_count = _public_pocos_query().count()
-    selected_character = get_object_or_404(EveCharacter, character_id=character_id)
+    selected_character = get_object_or_404(
+        EveCharacter, character_id=character_id, character_ownership__user=request.user
+    )
 
     ajax_url = reverse(
         "structures:public_poco_list_data", args=[selected_character.character_id]
@@ -67,9 +69,13 @@ def public(request: HttpRequest) -> HttpResponse:
     return render(request, "structures/public.html", add_common_context(context))
 
 
+@login_required
+@permission_required("structures.basic_access")
 def public_poco_list_data(request: HttpRequest, character_id: int) -> JsonResponse:
     """List of public POCOs for DataTables."""
-    character = get_object_or_404(EveCharacter, character_id=character_id)
+    character = get_object_or_404(
+        EveCharacter, character_id=character_id, character_ownership__user=request.user
+    )
     pocos = _public_pocos_query()
     serializer = PocoListSerializer(
         queryset=pocos, request=request, character=character

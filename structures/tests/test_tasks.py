@@ -3,16 +3,16 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 
-from app_utils.testdata_factories import UserFactory
-from app_utils.testing import (
-    NoSocketsTestCase,
-    generate_invalid_pk,
-    reset_celery_once_locks,
-)
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures import tasks
 from structures.core.notification_types import NotificationType
 from structures.models import Owner, Webhook
+from structures.tests.helpers import (
+    generate_invalid_pk,
+    reset_celery_once_locks,
+)
+from structures.tests.testdata.auth import UserFactory
 from structures.tests.testdata.factories import (
     FuelAlertConfigFactory,
     JumpFuelAlertConfigFactory,

@@ -5,8 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testing import response_text
-
+from structures.tests.helpers import response_text
 from structures.tests.testdata.factories import OwnerFactory
 from structures.views import status
 

@@ -5,8 +5,6 @@ import dhooks_lite
 from django.utils.translation import gettext as _
 from eveuniverse.models import EveMoon
 
-from app_utils.datetime import ldap_time_2_datetime
-
 from structures.constants import EveTypeId
 from structures.core import sovereignty
 from structures.core.notification_embeds.helpers import (
@@ -21,6 +19,7 @@ from structures.helpers import (
     get_or_create_esi_obj,
     get_or_create_eve_entity,
     get_or_create_eve_type,
+    ldap_time_2_datetime,
 )
 from structures.models import Notification, Webhook
 

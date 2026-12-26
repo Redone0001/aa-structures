@@ -3,17 +3,19 @@ from unittest.mock import patch
 
 import pook
 
+from django.apps import apps
 from django.test import override_settings
 from django.utils.timezone import now
 from eveuniverse.models import EvePlanet, EveSolarSystem
 from eveuniverse.tests.testdata.factories_2 import EveMoonFactory, EveTypeFactory
 
-from app_utils.django import app_labels
-from app_utils.testing import queryset_pks, reset_celery_once_locks
-
 from structures import tasks
 from structures.core.notification_types import NotificationType
-from structures.tests.helpers import TestCaseWithClearCache
+from structures.tests.helpers import (
+    TestCaseWithClearCache,
+    queryset_pks,
+    reset_celery_once_locks,
+)
 from structures.tests.testdata.factories import (
     CitadelTypeFactory,
     CustomsOfficeTypeFactory,
@@ -31,12 +33,12 @@ from structures.tests.testdata.factories import (
     WebhookFactory,
 )
 
-if "structuretimers" in app_labels():
+if apps.is_installed("structuretimers"):
     from structuretimers.models import Timer as StructureTimer
 else:
     StructureTimer = None
 
-if "timerboard" in app_labels():
+if apps.is_installed("allianceauth.timerboard"):
     from allianceauth.timerboard.models import Timer as AuthTimer
 else:
     AuthTimer = None

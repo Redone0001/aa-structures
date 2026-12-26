@@ -6,8 +6,6 @@ import dhooks_lite
 
 from django.utils.translation import gettext as _
 
-from app_utils.datetime import ldap_time_2_datetime, ldap_timedelta_2_timedelta
-
 from structures.core.notification_embeds.helpers import (
     gen_corporation_link,
     gen_solar_system_text,
@@ -15,7 +13,12 @@ from structures.core.notification_embeds.helpers import (
     timeuntil,
 )
 from structures.core.notification_embeds.main import NotificationBaseEmbed
-from structures.helpers import get_or_create_eve_entity, get_or_create_eve_type
+from structures.helpers import (
+    get_or_create_eve_entity,
+    get_or_create_eve_type,
+    ldap_time_2_datetime,
+    ldap_timedelta_2_timedelta,
+)
 from structures.models import Notification, Structure, Webhook
 
 

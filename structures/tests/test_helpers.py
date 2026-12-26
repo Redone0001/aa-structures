@@ -1,11 +1,13 @@
 import datetime as dt
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils.safestring import mark_safe
 from django.utils.timezone import now
 from eveuniverse.models import EveEntity, EveType
 from eveuniverse.tests.testdata.factories_2 import EveTypeFactory
 
+from structures.admin import lines_sorted_html
+from structures.app_settings import clean_setting
 from structures.helpers import (
     datetime_almost_equal,
     floating_icon_with_text_html,
@@ -13,7 +15,12 @@ from structures.helpers import (
     get_or_create_eve_entity,
     get_or_create_eve_type,
     hours_until_deadline,
+    humanize_number,
     is_absolute_url,
+    ldap_time_2_datetime,
+    ldap_timedelta_2_timedelta,
+    link_html,
+    timeuntil_str,
 )
 
 ICON_URL = "https://images.evetech.net/types/670/icon?size=64"
@@ -143,3 +150,31 @@ class TestIconWithParagraphHtml(TestCase):
             "&lt;a href=&quot;#&quot;&gt;Alpha&lt;/a&gt;<br>Bravo</p>"
         )
         self.assertEqual(result, expected)
+
+
+class TestDisplayHelpers(SimpleTestCase):
+    def test_filetime_preserves_microseconds(self):
+        self.assertEqual(
+            ldap_time_2_datetime(116444736001234560),
+            dt.datetime(1970, 1, 1, microsecond=123456, tzinfo=dt.timezone.utc),
+        )
+        self.assertEqual(
+            ldap_timedelta_2_timedelta(10_000_000), dt.timedelta(seconds=1)
+        )
+
+    def test_compact_duration_and_isk(self):
+        self.assertEqual(timeuntil_str(dt.timedelta(seconds=-1)), "")
+        self.assertEqual(
+            timeuntil_str(dt.timedelta(days=1, minutes=2), show_seconds=False),
+            "1d 0h 2m",
+        )
+        self.assertEqual(humanize_number(2_500_000_000), "2.5b")
+
+    def test_html_escapes_values_and_preserves_static_markup(self):
+        self.assertEqual(lines_sorted_html(["B & C", "<a>"]), "&lt;a&gt;<br>B &amp; C")
+        self.assertIn("&lt;pilot&gt;", link_html("/corp/", "<pilot>"))
+
+    @override_settings(STRUCTURES_ADD_TIMERS="no", STRUCTURES_TASKS_TIME_LIMIT=-2)
+    def test_reject_invalid_settings(self):
+        self.assertIs(clean_setting("STRUCTURES_ADD_TIMERS", True), True)
+        self.assertEqual(clean_setting("STRUCTURES_TASKS_TIME_LIMIT", 7200), 0)

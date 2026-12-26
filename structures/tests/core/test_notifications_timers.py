@@ -1,7 +1,8 @@
 from unittest.mock import patch
 
-from app_utils.django import app_labels
-from app_utils.testing import NoSocketsTestCase
+from django.apps import apps
+
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.core import notification_timers
 from structures.core.notification_types import NotificationType
@@ -19,7 +20,7 @@ from structures.tests.testdata.helpers import (
 
 MODULE_PATH = "structures.core.notification_timers"
 
-if "timerboard" in app_labels():
+if apps.is_installed("allianceauth.timerboard"):
     from allianceauth.timerboard.models import Timer as AuthTimer
 
     @patch(MODULE_PATH + ".StructureTimer", None)

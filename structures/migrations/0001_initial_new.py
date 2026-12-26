@@ -14,8 +14,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("eveonline", "0015_factions"),
-        ("authentication", "0019_merge_20211026_0919"),
+        ("eveonline", "0019_v5squash"),
+        ("authentication", "0025_v5squash"),
         ("auth", "0012_alter_user_first_name_max_length"),
         ("eveuniverse", "0007_evetype_description"),
     ]

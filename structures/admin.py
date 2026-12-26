@@ -12,17 +12,18 @@ from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.db import models
 from django.db.models import Prefetch
 from django.db.models.functions import Lower
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 from eveuniverse.models import EveEntity
 
 from allianceauth.eveonline.models import EveAllianceInfo, EveCorporationInfo
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.django import admin_boolean_icon_html
 
 from structures import app_settings, tasks
 from structures.core.notification_types import NotificationType
+from structures.helpers import admin_boolean_icon_html
 from structures.models import (
     FuelAlert,
     FuelAlertConfig,
@@ -46,7 +47,9 @@ logger = get_extension_logger(__name__)
 
 def lines_sorted_html(items: list) -> str:
     """Format list into HTML with one item per line."""
-    return format_html("<br>".join(sorted(items, key=str.casefold)))
+    return format_html_join(
+        mark_safe("<br>"), "{}", ((item,) for item in sorted(items, key=str.casefold))
+    )
 
 
 class BaseFuelAlertAdmin(admin.ModelAdmin):

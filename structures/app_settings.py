@@ -1,6 +1,23 @@
 """Settings for Structures."""
 
-from app_utils.app_settings import clean_setting
+import logging
+
+from django.conf import settings
+
+
+def clean_setting(name, default):
+    """Read typed Structures options, clamping negative intervals to zero."""
+    value = getattr(settings, name, default)
+    if value is None:
+        return None
+    if not isinstance(value, type(default)):
+        logging.getLogger(__name__).warning("Invalid %s, using %r", name, default)
+        return default
+    if isinstance(value, int) and value < 0:
+        logging.getLogger(__name__).warning("Negative %s, using zero", name)
+        return 0
+    return value
+
 
 STRUCTURES_ADD_TIMERS = clean_setting("STRUCTURES_ADD_TIMERS", True)
 """Whether to automatically add timers for supported notification types

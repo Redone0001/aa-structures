@@ -3,6 +3,7 @@
 from typing_extensions import override
 
 from django.apps import AppConfig
+from django.db.models.signals import pre_migrate
 
 
 class StructuresConfig(AppConfig):
@@ -14,4 +15,6 @@ class StructuresConfig(AppConfig):
 
     @override
     def ready(self) -> None:
-        from structures import checks  # noqa: F401
+        from structures import checks
+
+        pre_migrate.connect(checks.guard_owner_upgrade, sender=self)

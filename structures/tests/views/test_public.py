@@ -1,8 +1,14 @@
+from django.http import Http404
 from django.test import RequestFactory
 
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.tests.helpers import json_response_to_dict
+from structures.tests.testdata.auth import (
+    EveCharacterFactory,
+    UserMainFactory,
+    add_character_to_user,
+)
 from structures.tests.testdata.factories import (
     CustomsOfficeFactory,
     OwnerFactory,
@@ -29,6 +35,34 @@ class TestPublicView(NoSocketsTestCase):
         response = public.public(request)
         # then
         self.assertEqual(response.status_code, 200)
+
+    def test_both_endpoints_reject_another_users_character(self):
+        other = UserMainBasicFactory().profile.main_character
+        request = self.factory.get("/", {"character_id": other.character_id})
+        request.user = self.user
+        with self.assertRaises(Http404):
+            public.public(request)
+        with self.assertRaises(Http404):
+            public.public_poco_list_data(request, other.character_id)
+
+    def test_can_select_owned_alt_by_eve_id(self):
+        alt = EveCharacterFactory()
+        add_character_to_user(self.user, alt)
+        request = self.factory.get("/", {"character_id": alt.character_id})
+        request.user = self.user
+        self.assertContains(public.public(request), str(alt.character_id))
+        self.assertEqual(
+            public.public_poco_list_data(request, alt.character_id).status_code, 200
+        )
+
+    def test_data_requires_basic_access(self):
+        user = UserMainFactory()
+        request = self.factory.get("/")
+        request.user = user
+        response = public.public_poco_list_data(
+            request, user.profile.main_character.character_id
+        )
+        self.assertEqual(response.status_code, 302)
 
 
 class TestPocoListDataView(NoSocketsTestCase):

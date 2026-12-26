@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
     dependencies = [
         ("eveuniverse", "0010_alter_eveindustryactivityduration_eve_type_and_more"),
-        ("authentication", "0021_alter_userprofile_language"),
+        ("authentication", "0025_v5squash"),
         ("structures", "0003_add_localization_and_unique_key"),
     ]
 

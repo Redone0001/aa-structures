@@ -13,11 +13,10 @@ from django.utils.dateparse import parse_datetime
 from django.utils.timezone import now
 
 from allianceauth.eveonline.models import EveCharacter
-from app_utils.testdata_factories import UserMainFactory
-from app_utils.testing import json_response_to_python
 
 from structures.models import Owner, Structure
-from structures.tests.helpers import json_response_to_dict
+from structures.tests.helpers import json_response_to_dict, json_response_to_python
+from structures.tests.testdata.auth import UserMainFactory
 from structures.tests.testdata.factories import (
     CustomsOfficeFactory,
     EveCharacterFactory,

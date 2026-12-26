@@ -8,8 +8,8 @@ from django.utils.timezone import now
 from eveuniverse.models import EveEntity, EveSolarSystem
 
 from allianceauth.eveonline.evelinks import dotlan, evewho
-from app_utils.datetime import DATETIME_FORMAT
 
+from structures.helpers import DATETIME_FORMAT
 from structures.models import Webhook
 
 

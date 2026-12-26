@@ -5,15 +5,16 @@ import dhooks_lite
 from django.utils.html import strip_tags
 from django.utils.translation import gettext as _
 
-from app_utils.datetime import ldap_time_2_datetime
-from app_utils.helpers import humanize_number
-
 from structures.core.notification_embeds.helpers import (
     gen_eve_entity_link,
     target_datetime_formatted,
 )
 from structures.core.notification_embeds.main import NotificationBaseEmbed
-from structures.helpers import get_or_create_eve_entity
+from structures.helpers import (
+    get_or_create_eve_entity,
+    humanize_number,
+    ldap_time_2_datetime,
+)
 from structures.models import Notification, Webhook
 
 

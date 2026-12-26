@@ -79,3 +79,56 @@ def community_timer_destination_check(app_configs, **kwargs):  # noqa: ARG001
     except (ImproperlyConfigured, LookupError) as error:
         return [checks.Error(str(error), id="structures.E001")]
     return []
+
+
+def verify_eve_ids(apps, using):
+    """Stop on ambiguous EVE key mappings or missing/misassigned owners."""
+    from django.core.management import CommandError
+    from django.db.models import F
+
+    for name, field in (
+        ("EveCharacter", "character_id"),
+        ("EveCorporationInfo", "corporation_id"),
+        ("EveAllianceInfo", "alliance_id"),
+        ("EveFactionInfo", "faction_id"),
+    ):
+        model = apps.get_model("eveonline", name)
+        if model._meta.pk.name == field:
+            continue
+        rows = model.objects.using(using)
+        overlap = rows.exclude(pk=F(field)).filter(
+            **{f"{field}__in": rows.values("pk")}
+        )
+        if overlap.exists():
+            raise CommandError(
+                f"{name} has a conflicting EVE ID and database primary key."
+            )
+    owner = apps.get_model("structures", "Owner")
+    owners = owner.objects.using(using)
+    if owners.count() != owners.filter(pk=F("corporation__corporation_id")).count():
+        raise CommandError("Structure owners do not match their EVE corporation IDs.")
+
+
+def guard_owner_upgrade(sender, apps, plan, using, **kwargs):  # noqa: ARG001
+    """Check the pre-migration models before Auth rewrites any corporation IDs."""
+    from django.core.management import CommandError
+
+    if not any(
+        not backwards
+        and migration.app_label == "eveonline"
+        and migration.name == "0027_change_pk"
+        for migration, backwards in plan
+    ):
+        return
+    try:
+        owner = apps.get_model("structures", "Owner")
+    except LookupError:
+        return  # Fresh installation, no existing owner table to convert.
+    if (
+        owner._meta.pk.name != "eve_corporation_id"
+        or owner._meta.get_field("corporation").null
+    ):
+        raise CommandError(
+            "Migrate Structures through 0012 on Auth 5 before upgrading to Auth 6."
+        )
+    verify_eve_ids(apps, using)

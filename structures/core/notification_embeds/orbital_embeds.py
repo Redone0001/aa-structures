@@ -4,8 +4,6 @@ import dhooks_lite
 
 from django.utils.translation import gettext as _
 
-from app_utils.datetime import ldap_time_2_datetime
-
 from structures.constants import EveTypeId
 from structures.core.notification_embeds.helpers import (
     gen_corporation_link,
@@ -13,7 +11,7 @@ from structures.core.notification_embeds.helpers import (
     target_datetime_formatted,
 )
 from structures.core.notification_embeds.main import NotificationBaseEmbed
-from structures.helpers import get_or_create_eve_type
+from structures.helpers import get_or_create_eve_type, ldap_time_2_datetime
 from structures.models import Notification, Webhook
 
 

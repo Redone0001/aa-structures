@@ -3,14 +3,14 @@ from unittest.mock import patch
 
 from django.utils.timezone import now
 
-from app_utils.testdata_factories import (
-    EveAllianceInfoFactory,
-    EveCorporationInfoFactory,
-)
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.core.notification_types import NotificationType
 from structures.models import Notification, Structure, Webhook
+from structures.tests.testdata.auth import (
+    EveAllianceInfoFactory,
+    EveCorporationInfoFactory,
+)
 from structures.tests.testdata.factories import (
     CitadelTypeFactory,
     EveEntityAllianceFactory,

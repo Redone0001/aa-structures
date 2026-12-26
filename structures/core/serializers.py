@@ -16,19 +16,19 @@ from eveuniverse.core import dotlan
 from eveuniverse.models import EvePlanet
 
 from allianceauth.eveonline.models import EveCharacter
-from app_utils.datetime import DATETIME_FORMAT, timeuntil_str
-from app_utils.views import (
-    BootstrapStyleBS5,
-    format_html_lazy,
-    link_html,
-    no_wrap_html,
-    yesno_str,
-    yesnonone_str,
-)
 
 from structures.app_settings import STRUCTURES_SHOW_FUEL_EXPIRES_RELATIVE
 from structures.constants import EveGroupId
-from structures.helpers import bootstrap5_label_html, floating_icon_with_text_html
+from structures.helpers import (
+    DATETIME_FORMAT,
+    bootstrap5_label_html,
+    floating_icon_with_text_html,
+    link_html,
+    no_wrap_html,
+    timeuntil_str,
+    yesno_str,
+    yesnonone_str,
+)
 from structures.models import EveSpaceType, PocoDetails, Structure
 
 
@@ -60,8 +60,8 @@ class _AbstractStructureListSerializer(ABC):
 
         if not structure.owner.is_structure_sync_fresh:
             update_warning_html = format_html(
-                ' <i class="fas fa-exclamation-circle text-warning" '
-                'title="Data has not been updated for a while and may be outdated."></i>'
+                ' <i class="fas fa-exclamation-circle text-warning" title="{}"></i>',
+                _("Data has not been updated for a while and may be outdated."),
             )
         else:
             update_warning_html = ""
@@ -174,26 +174,20 @@ class _AbstractStructureListSerializer(ABC):
             fuel_expires_timestamp = None
 
         elif structure.is_low_power:
-            fuel_expires_display = format_html_lazy(
-                bootstrap5_label_html(
-                    structure.get_power_mode_display(), BootstrapStyleBS5.WARNING
-                )
+            fuel_expires_display = bootstrap5_label_html(
+                structure.get_power_mode_display(), "warning"
             )
             fuel_expires_timestamp = None
 
         elif structure.is_abandoned:
-            fuel_expires_display = format_html_lazy(
-                bootstrap5_label_html(
-                    structure.get_power_mode_display(), BootstrapStyleBS5.DANGER
-                )
+            fuel_expires_display = bootstrap5_label_html(
+                structure.get_power_mode_display(), "danger"
             )
             fuel_expires_timestamp = None
 
         elif structure.is_maybe_abandoned:
-            fuel_expires_display = format_html_lazy(
-                bootstrap5_label_html(
-                    structure.get_power_mode_display(), BootstrapStyleBS5.WARNING
-                )
+            fuel_expires_display = bootstrap5_label_html(
+                structure.get_power_mode_display(), "warning"
             )
             fuel_expires_timestamp = None
 
@@ -223,23 +217,17 @@ class _AbstractStructureListSerializer(ABC):
             return ""
 
         if structure.is_full_power:
-            last_online_at_display = format_html_lazy(
-                bootstrap5_label_html(
-                    structure.get_power_mode_display(), BootstrapStyleBS5.SUCCESS
-                )
+            last_online_at_display = bootstrap5_label_html(
+                structure.get_power_mode_display(), "success"
             )
         elif structure.is_maybe_abandoned:
-            last_online_at_display = format_html_lazy(
-                bootstrap5_label_html(
-                    structure.get_power_mode_display(), BootstrapStyleBS5.WARNING
-                )
+            last_online_at_display = bootstrap5_label_html(
+                structure.get_power_mode_display(), "warning"
             )
 
         elif structure.is_abandoned:
-            last_online_at_display = format_html_lazy(
-                bootstrap5_label_html(
-                    structure.get_power_mode_display(), BootstrapStyleBS5.DANGER
-                )
+            last_online_at_display = bootstrap5_label_html(
+                structure.get_power_mode_display(), "danger"
             )
 
         elif structure.last_online_at:
@@ -273,7 +261,7 @@ class _AbstractStructureListSerializer(ABC):
             return "-", "-"
 
         state_str = structure.get_state_display().capitalize()  # type: ignore
-        state_details = format_html(state_str)
+        state_details = escape(state_str)
         if structure.state_timer_end:
             state_details += format_html(
                 "<br>{}",
@@ -305,15 +293,11 @@ class _AbstractStructureListSerializer(ABC):
 
         elif structure.has_core is False:
             has_core = False
-            core_status = bootstrap5_label_html(
-                "Core missing", BootstrapStyleBS5.DANGER
-            )
+            core_status = bootstrap5_label_html("Core missing", "danger")
 
         else:
             has_core = None
-            core_status = bootstrap5_label_html(
-                "No core status", BootstrapStyleBS5.WARNING
-            )
+            core_status = bootstrap5_label_html("No core status", "warning")
 
         return core_status, has_core
 
@@ -506,7 +490,7 @@ class PocoListSerializer(_AbstractStructureListSerializer):
         tax = None
         tax_html = "?"
         if not access_info:
-            has_access_html = format_html_lazy(
+            has_access_html = format_html(
                 '<i class="fas fa-question" title="{}"></i>',
                 _("Unknown if character has access"),
             )
@@ -518,7 +502,7 @@ class PocoListSerializer(_AbstractStructureListSerializer):
             )
 
             if not access_info.has_access:
-                has_access_html = format_html_lazy(
+                has_access_html = format_html(
                     '<i class="fas fa-times text-danger text-tooltip" title="{}"></i>',
                     _("No access"),
                 )
@@ -526,14 +510,14 @@ class PocoListSerializer(_AbstractStructureListSerializer):
 
             elif access_info.has_access:
                 if access_info.is_confident:
-                    has_access_html = format_html_lazy(
+                    has_access_html = format_html(
                         '<i class="fas fa-check text-success text-tooltip" title="{}"></i>',
                         _("Has access"),
                     )
                     has_access_str = _("yes")
 
                 else:
-                    has_access_html = format_html_lazy(
+                    has_access_html = format_html(
                         '<span class="text-tooltip" title="{}">'
                         '(<i class="fas fa-check text-success text-tooltip"></i>)</span>',
                         dubious_access_text,
@@ -544,7 +528,7 @@ class PocoListSerializer(_AbstractStructureListSerializer):
                 tax = access_info.tax_rate * 100
                 tax_str = f"{tax:.0f} %"
                 if not access_info.is_confident:
-                    tax_html = format_html_lazy(
+                    tax_html = format_html(
                         '<span class="text-tooltip" title="{}">{}</span>',
                         dubious_access_text,
                         tax_str,

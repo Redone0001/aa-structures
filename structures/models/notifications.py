@@ -9,6 +9,7 @@ from multiselectfield.utils import get_max_length
 from requests.exceptions import HTTPError
 from typing_extensions import override
 
+from django.apps import apps
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -20,8 +21,6 @@ from esi.exceptions import HTTPClientError, HTTPServerError
 from eveuniverse.models import EveEntity, EveMoon, EvePlanet, EveSolarSystem, EveType
 
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.django import app_labels
-from app_utils.urls import static_file_absolute_url
 
 from structures.app_settings import (  # STRUCTURES_NOTIFICATION_DISABLE_ESI_FUEL_ALERTS,
     STRUCTURES_ADD_TIMERS,
@@ -31,7 +30,7 @@ from structures.app_settings import (  # STRUCTURES_NOTIFICATION_DISABLE_ESI_FUE
 )
 from structures.constants import EveCategoryId, EveCorporationId, EveGroupId
 from structures.core.notification_types import NotificationType
-from structures.helpers import is_absolute_url
+from structures.helpers import is_absolute_url, static_file_absolute_url
 from structures.managers import (
     GeneratedNotificationManager,
     NotificationManager,
@@ -433,7 +432,7 @@ class NotificationBase(models.Model):  # noqa: PLR0904
         if not webhook.ping_groups.exists() and not self.owner.ping_groups.exists():
             return ""
 
-        if "discord" not in app_labels():
+        if not apps.is_installed("allianceauth.services.modules.discord"):
             return ""
 
         DiscordUser = self._import_discord()  # noqa: N806

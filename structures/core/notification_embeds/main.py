@@ -8,7 +8,6 @@ from django.conf import settings
 from django.utils.translation import gettext as _
 
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.urls import reverse_absolute, static_file_absolute_url
 
 from structures import __title__
 from structures.core.notification_embeds.helpers import (
@@ -17,7 +16,12 @@ from structures.core.notification_embeds.helpers import (
     target_datetime_formatted,
 )
 from structures.core.notification_types import NotificationType
-from structures.helpers import get_or_create_eve_entity, is_absolute_url
+from structures.helpers import (
+    get_or_create_eve_entity,
+    is_absolute_url,
+    reverse_absolute,
+    static_file_absolute_url,
+)
 from structures.models.notifications import Notification, NotificationBase, Webhook
 
 logger = get_extension_logger(__name__)

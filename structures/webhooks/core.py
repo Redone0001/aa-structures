@@ -13,10 +13,10 @@ from typing_extensions import override
 from django.contrib.auth.models import User
 
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.allianceauth import get_redis_client
-from app_utils.json import JSONDateTimeDecoder, JSONDateTimeEncoder
+from allianceauth.utils.cache import get_redis_client
 
 from structures import __title__
+from structures.webhooks.json import JSONDateTimeDecoder, JSONDateTimeEncoder
 
 logger = get_extension_logger(__name__)
 

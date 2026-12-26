@@ -1,14 +1,14 @@
 from django.test import RequestFactory
 
-from app_utils.testdata_factories import (
+from allianceauth.utils.testing import NoSocketsTestCase
+
+from structures.core.serializers import PocoListSerializer, StructureListSerializer
+from structures.models import Structure
+from structures.tests.testdata.auth import (
     EveAllianceInfoFactory,
     EveCharacterFactory,
     EveCorporationInfoFactory,
 )
-from app_utils.testing import NoSocketsTestCase
-
-from structures.core.serializers import PocoListSerializer, StructureListSerializer
-from structures.models import Structure
 from structures.tests.testdata.factories import (
     CustomsOfficeFactory,
     JumpGateFactory,

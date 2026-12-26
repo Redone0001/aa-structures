@@ -2,11 +2,11 @@
 
 from celery import chain
 
-from app_utils.scripts import start_django
+import django
 
 NUMBER_OF_TASKS = 100
 
-start_django()
+django.setup()
 
 
 def main():

@@ -3,14 +3,16 @@ import re
 
 import dhooks_lite
 
+from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
+from django.templatetags.static import static
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils.timezone import now
 from eveuniverse.tests.testdata.factories_2 import EveMoonFactory, EveSolarSystemFactory
 
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.core.notification_embeds import NotificationBaseEmbed
 from structures.core.notification_embeds.billing_embeds import BillType
@@ -104,7 +106,10 @@ class TestNotificationEmbedsGenerate(NoSocketsTestCase):
         # then
         self.assertIsInstance(discord_embed, dhooks_lite.Embed)
         self.assertEqual(discord_embed.footer.text, "Eve Online")
-        self.assertIn("eve_symbol_128.png", discord_embed.footer.icon_url)
+        self.assertEqual(
+            discord_embed.footer.icon_url,
+            settings.SITE_URL + static("structures/img/eve_symbol_128.png"),
+        )
 
     def test_should_generate_embed_from_notification_with_custom_color(self):
         # given
@@ -239,7 +244,10 @@ class TestNotificationEmbedsGenerate(NoSocketsTestCase):
         discord_embed = notification_embed.generate_embed()
         # then
         self.assertEqual(discord_embed.footer.text, "Structures")
-        self.assertIn("structures_logo.png", discord_embed.footer.icon_url)
+        self.assertEqual(
+            discord_embed.footer.icon_url,
+            settings.SITE_URL + static("structures/img/structures_logo.png"),
+        )
 
     def test_should_generate_jump_fuel_alert_embed_when_structure_no_longer_exists(
         self,

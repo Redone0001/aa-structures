@@ -27,9 +27,6 @@ from allianceauth.authentication.models import CharacterOwnership
 from allianceauth.eveonline.models import EveCorporationInfo
 from allianceauth.notifications import notify
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.allianceauth import notify_admins
-from app_utils.datetime import DATETIME_FORMAT
-from app_utils.helpers import chunks
 
 from structures import __title__
 from structures.app_settings import (
@@ -45,6 +42,7 @@ from structures.app_settings import (
     STRUCTURES_STRUCTURE_SYNC_GRACE_MINUTES,
 )
 from structures.constants import EveGroupId, EveTypeId
+from structures.helpers import DATETIME_FORMAT, chunks, notify_admins
 from structures.managers import OwnerManager
 from structures.models.eveuniverse import EveSovereigntyMap
 from structures.models.notifications import (
@@ -115,10 +113,13 @@ class Owner(models.Model):  # noqa: PLR0904
                 return 600
             raise NotImplementedError(f"Not defined for: {self}")
 
-    # PK
+    # Keep owner references stable while Auth changes its own corporation PK.
+    eve_corporation_id = models.IntegerField(
+        db_column="corporation_id", primary_key=True, editable=False
+    )
     corporation = models.OneToOneField(
         EveCorporationInfo,
-        primary_key=True,
+        db_column="auth_corporation_id",
         on_delete=models.CASCADE,
         related_name="structure_owner",
         verbose_name=_("corporation"),
@@ -236,7 +237,11 @@ class Owner(models.Model):  # noqa: PLR0904
 
     @override
     def save(self, *args, **kwargs) -> None:
-        """Ensure only one owner per alliance is the alliance main."""
+        """Key the owner by EVE ID and enforce a single main per alliance."""
+        if self.eve_corporation_id is None and self._state.adding:
+            self.eve_corporation_id = self.corporation.corporation_id
+        elif self.eve_corporation_id != self.corporation.corporation_id:
+            raise ValueError("An owner cannot be moved to another corporation.")
         if self.is_alliance_main:
             Owner.objects.filter(
                 corporation__alliance_id=self.corporation.alliance_id

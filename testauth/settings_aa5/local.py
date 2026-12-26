@@ -1,6 +1,8 @@
 # ruff: noqa
 
 # Every setting in base.py can be overloaded by redefining it here.
+from fakeredis import FakeConnection
+
 from .base import *
 
 # These are required for Django to function properly. Don't touch.
@@ -9,7 +11,7 @@ WSGI_APPLICATION = "testauth.wsgi.application"
 SECRET_KEY = "t$@h+j#yqhmuy$x7$fkhytd&drajgfsb-6+j9pqn*vj0)gq&-2"
 
 # This is where css/images will be placed for your webserver to read
-STATIC_ROOT = "/var/www/testauth/static/"
+STATIC_ROOT = os.path.join(BASE_DIR, ".temp", "test-static")
 
 # Change this to change the name of the auth site displayed
 # in page titles and the site header.
@@ -27,12 +29,13 @@ CSRF_TRUSTED_ORIGINS = [SITE_URL]
 DEBUG = False
 
 # Add any additional apps to this list.
+INSTALLED_APPS.insert(0, "modeltranslation")
 INSTALLED_APPS += [
     "eveuniverse",
     "structures",
     "allianceauth.timerboard",
     "allianceauth.services.modules.discord",
-    "structuretimers",
+    "eve_sde",
 ]
 
 APPS_WITH_PUBLIC_VIEWS = ["structures"]
@@ -96,3 +99,16 @@ LOGGING = None
 STORAGES["staticfiles"]["BACKEND"] = (
     "django.contrib.staticfiles.storage.StaticFilesStorage"
 )
+
+
+# Keep queues, task locks, sessions and caches entirely inside this test process.
+BROKER_URL = "memory://"
+CACHES["default"]["OPTIONS"] = {
+    "CONNECTION_POOL_KWARGS": {
+        "connection_class": FakeConnection,
+        "version": (8, 2, 0),
+    },
+}
+DATABASES["default"]["NAME"] = ":memory:"
+if os.environ.get("TEST_STRUCTURETIMERS") == "1":
+    INSTALLED_APPS.append("structuretimers")

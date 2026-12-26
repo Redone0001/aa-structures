@@ -10,9 +10,8 @@ from random import random, randrange, sample
 from faker import Faker
 from tqdm import tqdm
 
+import django
 from django.utils.timezone import now
-
-from app_utils.scripts import start_django
 
 STRUCTURES_COUNT = 10
 REINFORCED_STRUCTURES_COUNT = 2
@@ -27,7 +26,7 @@ ITEM_ID_START = 1_700_000_000_000
 UNFITTED_LOW_POWER_CHANCE = 0.15
 
 
-start_django()
+django.setup()
 fake = Faker()
 
 

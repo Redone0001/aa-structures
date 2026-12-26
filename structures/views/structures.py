@@ -24,7 +24,7 @@ from eveuniverse.models import EveEntity, EveType, EveTypeDogmaAttribute
 from allianceauth.authentication.models import CharacterOwnership
 from allianceauth.eveonline.models import EveCharacter, EveCorporationInfo
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.allianceauth import is_night_mode, notify_admins
+from allianceauth.views import NightModeRedirectView
 
 from structures import __title__, tasks
 from structures.app_settings import (
@@ -35,6 +35,7 @@ from structures.app_settings import (
 from structures.constants import EveAttributeId, EveCategoryId, EveGroupId, EveTypeId
 from structures.core.serializers import StructureListSerializer
 from structures.forms import TagsFilterForm
+from structures.helpers import notify_admins
 from structures.models import (
     Owner,
     Structure,
@@ -141,7 +142,7 @@ def _construct_data_export(request, tags):
     starbases_ajax_url = _construct_ajax_url(StructureSelection.STARBASES, tags)
     jump_gates_ajax_url = _construct_ajax_url(StructureSelection.JUMP_GATES, tags)
 
-    if is_night_mode(request):
+    if NightModeRedirectView.night_mode_state(request):
         spinner_image_url = static("structures/img/bars-rotate-fade-white-36.svg")
     else:
         spinner_image_url = static("structures/img/bars-rotate-fade-black-36.svg")

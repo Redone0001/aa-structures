@@ -17,13 +17,6 @@ from eveuniverse.tests.testdata.factories_2 import (
 )
 
 from allianceauth.eveonline.models import EveCharacter
-from app_utils.testdata_factories import (
-    EveAllianceInfoFactory,
-    EveCharacterFactory,
-    EveCorporationInfoFactory,
-    UserFactory,
-    UserMainFactory,
-)
 
 from structures.constants import EveCategoryId, EveGroupId
 from structures.core.notification_types import NotificationType
@@ -44,6 +37,13 @@ from structures.models import (
     StructureService,
     StructureTag,
     Webhook,
+)
+from structures.tests.testdata.auth import (
+    EveAllianceInfoFactory,
+    EveCharacterFactory,
+    EveCorporationInfoFactory,
+    UserFactory,
+    UserMainFactory,
 )
 
 # from structures.tests.helpers import datetime_to_ldap  # TODO: Use for notifications

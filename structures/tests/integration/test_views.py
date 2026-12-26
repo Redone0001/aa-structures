@@ -3,9 +3,8 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.urls import reverse
 
-from app_utils.testing import add_character_to_user
-
 from structures.models import Structure
+from structures.tests.testdata.auth import add_character_to_user
 from structures.tests.testdata.factories import (
     CustomsOfficeFactory,
     EveCharacterFactory,

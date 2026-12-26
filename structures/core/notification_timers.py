@@ -2,17 +2,12 @@
 
 import datetime as dt
 
+from django.apps import apps
 from django.db import router, transaction
 from django.utils.translation import gettext
 from eveuniverse.models import EveType
 
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.datetime import (
-    DATETIME_FORMAT,
-    ldap_time_2_datetime,
-    ldap_timedelta_2_timedelta,
-)
-from app_utils.django import app_labels
 
 from structures.app_settings import (
     STRUCTURES_MOON_EXTRACTION_TIMERS_ENABLED,
@@ -22,14 +17,19 @@ from structures.constants import EveTypeId
 from structures.core import sovereignty, starbases
 from structures.core.notification_types import NotificationType
 from structures.core.timer_destinations import community_timer_models
+from structures.helpers import (
+    DATETIME_FORMAT,
+    ldap_time_2_datetime,
+    ldap_timedelta_2_timedelta,
+)
 from structures.models import Notification, Structure
 
-if "timerboard" in app_labels():
+if apps.is_installed("allianceauth.timerboard"):
     from allianceauth.timerboard.models import Timer as AuthTimer
 else:
     AuthTimer = None
 
-if "structuretimers" in app_labels():
+if apps.is_installed("structuretimers"):
     from structuretimers.models import Timer as StructureTimer
 else:
     StructureTimer = None

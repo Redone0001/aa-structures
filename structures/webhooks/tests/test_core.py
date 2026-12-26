@@ -8,13 +8,12 @@ from requests.exceptions import HTTPError
 
 from django.test import TestCase
 
-from app_utils.json import JSONDateTimeDecoder
-
 from structures.tests.testdata.factories import (
     UserMainDefaultOwnerFactory,
     WebhookFactory,
 )
 from structures.webhooks import core
+from structures.webhooks.json import JSONDateTimeDecoder
 
 MODULE_PATH = core.__package__ + ".core"
 

@@ -10,11 +10,15 @@ from esi.exceptions import HTTPServerError
 from esi.models import Token
 from eveuniverse.tests.testdata.factories_2 import EveMoonFactory, EvePlanetFactory
 
-from app_utils.testing import NoSocketsTestCase, queryset_pks
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.core.notification_types import NotificationType
 from structures.models import Notification, Structure, StructureItem
-from structures.tests.helpers import TestCaseWithClearCache, datetime_to_ldap
+from structures.tests.helpers import (
+    TestCaseWithClearCache,
+    datetime_to_ldap,
+    queryset_pks,
+)
 from structures.tests.testdata.factories import (
     CitadelServiceModuleTypeFactory,
     EveCharacterFactory,

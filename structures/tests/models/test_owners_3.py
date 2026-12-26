@@ -5,7 +5,7 @@ import pook
 
 from eveuniverse.tests.testdata.factories_2 import EvePlanetFactory
 
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.constants import EveCorporationId
 from structures.models import PocoDetails, Structure, owners

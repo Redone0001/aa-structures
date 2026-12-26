@@ -2,7 +2,7 @@ from typing import NamedTuple
 
 from eveuniverse.models import EveType
 
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.core import starbases
 from structures.tests.testdata.factories import (

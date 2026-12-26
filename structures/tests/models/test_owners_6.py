@@ -1,4 +1,4 @@
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.tests.testdata.factories import OwnerCharacterFactory, OwnerFactory
 

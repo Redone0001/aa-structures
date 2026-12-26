@@ -5,7 +5,7 @@ from django.core.management import call_command
 from eveuniverse.models import EveSolarSystem
 from eveuniverse.tests.testdata.factories_2 import EveSolarSystemFactory
 
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.tests.testdata.factories import CustomsOfficeFactory, StructureFactory
 

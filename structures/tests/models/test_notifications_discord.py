@@ -3,10 +3,10 @@ from unittest.mock import patch
 
 from requests.exceptions import HTTPError
 
+from django.apps import apps
 from django.contrib.auth.models import Group
 
-from app_utils.django import app_labels
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.models import Notification
 from structures.tests.testdata.factories import OwnerFactory, WebhookFactory
@@ -18,7 +18,7 @@ from structures.tests.testdata.helpers import (
 
 MODULE_PATH = "structures.models.notifications"
 
-if "discord" in app_labels():
+if apps.is_installed("allianceauth.services.modules.discord"):
 
     @patch(MODULE_PATH + ".Notification._import_discord")
     @patch(MODULE_PATH + ".Webhook.send_message", spec=True)

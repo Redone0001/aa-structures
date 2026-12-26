@@ -7,12 +7,7 @@ from django.test import TestCase
 from django.utils.timezone import now
 from eveuniverse.tests.testdata.factories_2 import EveSolarSystemFactory
 
-from app_utils.testdata_factories import (
-    EveAllianceInfoFactory,
-    EveCorporationInfoFactory,
-    UserMainFactory,
-)
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.core.notification_types import NotificationType
 from structures.models import (
@@ -24,6 +19,11 @@ from structures.models import (
     Webhook,
 )
 from structures.tests.helpers import TestCaseWithClearCache
+from structures.tests.testdata.auth import (
+    EveAllianceInfoFactory,
+    EveCorporationInfoFactory,
+    UserMainFactory,
+)
 from structures.tests.testdata.factories import (
     CitadelTypeFactory,
     CustomsOfficeFactory,
@@ -49,12 +49,10 @@ MODULE_PATH_ESI_FETCH = "structures.helpers.esi_fetch"
 class TestEveSovereigntyMapManagerUpdateFromEsi(TestCaseWithClearCache):
     @classmethod
     def setUpTestData(cls):
-        alliance_3001 = EveAllianceInfoFactory(id=3001)
-        corp_2001 = EveCorporationInfoFactory(id=2001)
-        corp_2001.alliance = alliance_3001
-        alliance_3011 = EveAllianceInfoFactory(id=3011)
-        corp_2011 = EveCorporationInfoFactory(id=2011)
-        corp_2011.alliance = alliance_3011
+        alliance_3001 = EveAllianceInfoFactory(alliance_id=3001)
+        EveCorporationInfoFactory(corporation_id=2001, alliance=alliance_3001)
+        alliance_3011 = EveAllianceInfoFactory(alliance_id=3011)
+        EveCorporationInfoFactory(corporation_id=2011, alliance=alliance_3011)
         EveSolarSystemFactory(id=30000726, security_status=-1)
         EveSolarSystemFactory(id=30000474, security_status=-1)
         cls.esi_data = [

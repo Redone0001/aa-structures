@@ -3,9 +3,9 @@
 from datetime import timedelta
 from random import randrange
 
-from app_utils.scripts import start_django
+import django
 
-start_django()
+django.setup()
 
 
 def main():

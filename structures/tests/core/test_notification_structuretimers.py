@@ -1,11 +1,11 @@
 import datetime as dt
 from unittest.mock import Mock, patch
 
+from django.apps import apps
 from django.utils.timezone import now
 from eveuniverse.models import EveType
 
-from app_utils.django import app_labels
-from app_utils.testing import NoSocketsTestCase
+from allianceauth.utils.testing import NoSocketsTestCase
 
 from structures.constants import EveTypeId
 from structures.core import notification_timers
@@ -27,7 +27,7 @@ from structures.tests.testdata.factories import (
     StructureFactory,
 )
 
-if "structuretimers" in app_labels():
+if apps.is_installed("structuretimers"):
     from structuretimers.models import Timer
 
     MODULE_PATH = "structures.core.notification_timers"

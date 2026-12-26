@@ -4,9 +4,9 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from app_utils.scripts import start_django
+import django
 
-start_django()
+django.setup()
 
 
 def main():
